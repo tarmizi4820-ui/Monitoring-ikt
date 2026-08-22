@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Monitoring IKT</title>
+<style>
+:root{
+ --bg:#eef3f8;--card:#fff;--text:#172033;--muted:#657286;--line:#d9e1eb;
+ --blue:#2563eb;--blue2:#dbeafe;--green:#15803d;--green2:#dcfce7;
+ --orange:#c2410c;--orange2:#ffedd5;--purple:#7e22ce;--purple2:#f3e8ff;
+ --red:#b91c1c;--red2:#fee2e2;--teal:#0f766e;--teal2:#ccfbf1
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+.app{max-width:760px;margin:auto;padding:9px}
+h1{font-size:20px;margin:3px 2px 9px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:9px;overflow:hidden}
+.card-head{padding:8px 10px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card-head.period{background:var(--blue2);color:#1d4ed8}
+.card-head.target{background:var(--green2);color:#166534}
+.card-head.monitor{background:var(--purple2);color:#6b21a8}
+.card-head.input{background:var(--orange2);color:#9a3412}
+.card-head.history{background:var(--teal2);color:#115e59}
+.card-body{padding:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;height:37px;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;font-size:13px}
+input[type=number]{text-align:right}
+.table-wrap{overflow:hidden}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+th,td{padding:8px 3px;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th{font-size:9px;color:var(--muted);background:#f8fafc}
+td{font-size:10px;text-align:right}
+th:first-child,td:first-child{text-align:left;width:29%}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){width:23.67%}
+.metric{font-size:11px;font-weight:800}
+.good{color:var(--green);font-weight:800}
+.money{font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:7px;background:#fafbfc;min-width:0}
+.kpi small{display:block;color:var(--muted);font-size:8px}
+.kpi strong{display:block;font-size:10px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.form{display:grid;grid-template-columns:1.05fr 1fr .8fr auto;gap:7px;align-items:end}
+button{height:37px;border:0;border-radius:7px;padding:0 10px;font-weight:800;font-size:11px;cursor:pointer}
+.primary{background:var(--orange);color:white}.secondary{background:#e7edf5;color:#25324a}.danger{background:var(--red2);color:var(--red)}
+.actions{display:flex;gap:3px;justify-content:flex-end}.actions button{height:28px;padding:0 6px;font-size:9px}
+.note{font-size:9px;color:var(--muted);line-height:1.35;margin-top:6px}
+.empty{text-align:center!important;color:var(--muted);padding:15px}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Monitoring IKT</h1>
+
+<section class="card">
+ <div class="card-head period">📅 Periode Monitoring</div>
+ <div class="card-body">
+  <div class="grid3">
+   <div><label>Tanggal</label><input id="tanggal" type="number" min="1" max="31"></div>
+   <div><label>Bulan</label><select id="bulan"></select></div>
+   <div><label>Tahun</label><select id="tahun"></select></div>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="card-head target">🎯 Target Bulanan</div>
+ <div class="card-body">
+  <div class="grid3">
+   <div><label>Target Nett Sales (Rp)</label><input id="targetNS" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+   <div><label>Target GM (%)</label><input id="targetGM" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+   <div><label>Target GM Rp</label><input id="targetGMRp" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <div class="note">Format nominal: general. Tidak dibatasi jumlah digit dan dapat menggunakan pecahan/desimal.</div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="card-head monitor">📊 Monitoring IKT</div>
+ <div class="card-body">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Indikator</th><th>Target</th><th>Actual</th><th>Achievement</th></tr></thead>
+    <tbody id="monitor"></tbody>
+   </table>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><small>Best Estimate</small><strong id="best">Rp 0</strong></div>
+   <div class="kpi"><small>Sisa Hari</small><strong id="sisa">0 hari</strong></div>
+   <div class="kpi"><small>Kebutuhan/Hari</small><strong id="need">Rp 0</strong></div>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="card-head input">✏️ Input Harian SPD & GM%</div>
+ <div class="card-body">
+  <div class="form">
+   <div><label>Tanggal Input</label><input id="inputDate" type="date"></div>
+   <div><label>SPD / Nett Sales (Rp)</label><input id="spd" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+   <div><label>GM (%)</label><input id="gm" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+   <button id="saveBtn" class="primary">Simpan</button>
+  </div>
+  <div class="note">Nominal SPD bebas: mulai 0 sampai angka berapa pun tanpa batas digit.</div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="card-head history">🕘 History Input Harian</div>
+ <div class="card-body">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Tanggal</th><th>SPD</th><th>GM%</th><th>Aksi</th></tr></thead>
+    <tbody id="history"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+</div>
+
+<script>
+const KEY='monitoringIKT_general_v3';
+const db=JSON.parse(localStorage.getItem(KEY)||'{"targets":{},"history":{}}');
+const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const now=new Date();
+
+function $(id){return document.getElementById(id)}
+function pad(n){return String(n).padStart(2,'0')}
+function periodKey(y,m){return y+'-'+pad(m)}
+function money(v){
+ const n=Number(v)||0;
+ return new Intl.NumberFormat('id-ID',{useGrouping:true,maximumFractionDigits:2}).format(n);
+}
+function percent(v){return (Number(v)||0).toLocaleString('id-ID',{maximumFractionDigits:2})+'%'}
+function period(){return {d:Number($('tanggal').value),m:Number($('bulan').value)+1,y:Number($('tahun').value)}}
+function daysInMonth(y,m){return new Date(y,m,0).getDate()}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db))}
+function init(){
+ $('bulan').innerHTML=months.map((x,i)=>`<option value="${i}">${x}</option>`).join('');
+ const cy=now.getFullYear();
+ $('tahun').innerHTML=Array.from({length:21},(_,i)=>cy-10+i).map(y=>`<option value="${y}">${y}</option>`).join('');
+ $('tanggal').value=now.getDate();$('bulan').value=now.getMonth();$('tahun').value=cy;
+ $('inputDate').value=cy+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+}
+function rowsFor(y,m){
+ const p=periodKey(y,m);
+ return Object.entries(db.history).filter(([d])=>d.startsWith(p)).sort(([a],[b])=>a.localeCompare(b));
+}
+function loadTarget(){
+ const p=period(),t=db.targets[periodKey(p.y,p.m)]||{ns:0,gm:0,gmRp:0};
+ $('targetNS').value=t.ns;$('targetGM').value=t.gm;$('targetGMRp').value=t.gmRp;
+}
+function saveTargets(){
+ const p=period();
+ db.targets[periodKey(p.y,p.m)]={ns:$('targetNS').value||0,gm:$('targetGM').value||0,gmRp:$('targetGMRp').value||0};
+ persist();calculate();
+}
+function calculate(){
+ const p=period(),rows=rowsFor(p.y,p.m),t=db.targets[periodKey(p.y,p.m)]||{ns:0,gm:0,gmRp:0};
+ const ns=rows.reduce((s,[,v])=>s+Number(v.spd||0),0);
+ const avgGM=rows.length?rows.reduce((s,[,v])=>s+Number(v.gm||0),0)/rows.length:0;
+ const gmRp=ns*avgGM/100;
+ const achNS=Number(t.ns)>0?ns/Number(t.ns)*100:0;
+ const achGM=Number(t.gm)>0?avgGM/Number(t.gm)*100:0;
+ const achGMRp=Number(t.gmRp)>0?gmRp/Number(t.gmRp)*100:0;
+ $('monitor').innerHTML=`
+ <tr><td class="metric">Nett Sales</td><td class="money">${money(t.ns)}</td><td class="money">${money(ns)}</td><td class="${achNS>=100?'good':''}">${percent(achNS)}</td></tr>
+ <tr><td class="metric">GM%</td><td>${percent(t.gm)}</td><td>${percent(avgGM)}</td><td class="${achGM>=100?'good':''}">${percent(achGM)}</td></tr>
+ <tr><td class="metric">GM Rp</td><td class="money">${money(t.gmRp)}</td><td class="money">${money(gmRp)}</td><td class="${achGMRp>=100?'good':''}">${percent(achGMRp)}</td></tr>`;
+ const best=Math.max(0,Number(t.ns||0)-ns);
+ // Senin-Minggu seluruhnya dihitung hari kerja. Tanggal terpilih ikut dihitung.
+ const max=daysInMonth(p.y,p.m);
+ const d=Math.max(1,Math.min(p.d,max));
+ const sisa=max-d+1;
+ $('best').textContent=money(best);
+ $('sisa').textContent=sisa+' hari';
+ $('need').textContent=money(sisa?best/sisa:0);
+}
+function renderHistory(){
+ const p=period(),rows=rowsFor(p.y,p.m);
+ if(!rows.length){$('history').innerHTML='<tr><td colspan="4" class="empty">Belum ada input harian.</td></tr>';return}
+ $('history').innerHTML=rows.map(([date,v])=>`
+ <tr><td>${date}</td><td class="money">${money(v.spd)}</td><td>${percent(v.gm)}</td>
+ <td><div class="actions"><button class="secondary" onclick="editData('${date}')">Edit</button><button class="danger" onclick="deleteData('${date}')">Hapus</button></div></td></tr>`).join('');
+}
+function render(){loadTarget();calculate();renderHistory()}
+function saveDaily(){
+ const date=$('inputDate').value,spd=$('spd').value,gm=$('gm').value;
+ if(!date)return alert('Tanggal input wajib dipilih.');
+ if(spd===''||gm==='')return alert('SPD dan GM% wajib diisi.');
+ if(Number(spd)<0||Number(gm)<0)return alert('Nilai tidak boleh negatif.');
+ db.history[date]={spd:spd,gm:gm};persist();
+ $('spd').value='';$('gm').value='';$('saveBtn').textContent='Simpan';render();
+}
+function editData(date){
+ const v=db.history[date];if(!v)return;
+ $('inputDate').value=date;$('spd').value=v.spd;$('gm').value=v.gm;$('saveBtn').textContent='Update';
+ document.querySelector('.form').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function deleteData(date){
+ if(confirm('Hapus data '+date+'?')){delete db.history[date];persist();render()}
+}
+['tanggal','bulan','tahun'].forEach(id=>$(id).addEventListener('change',render));
+['targetNS','targetGM','targetGMRp'].forEach(id=>$(id).addEventListener('input',saveTargets));
+$('saveBtn').addEventListener('click',saveDaily);
+init();render();
+</script>
+</body>
+</html>
